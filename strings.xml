@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">NóminaPro</string>
+    <string name="nav_calculate">Calcular</string>
+    <string name="nav_tables">Tablas</string>
+    <string name="nav_concepts">Conceptos</string>
+    <string name="calc_title">Calculadora de Nómina</string>
+    <string name="calc_subtitle">Cálculo puntual desde tus tablas locales. No se guardan nóminas.</string>
+    <string name="tables_title">Tablas Salariales</string>
+    <string name="tables_subtitle">Guardadas localmente en este dispositivo por categoría y antigüedad</string>
+    <string name="concepts_title">Conceptos y Empresa</string>
+    <string name="concepts_subtitle">Devengos, deducciones y cotizaciones guardados en local</string>
+    <string name="export_pdf">PDF</string>
+    <string name="export_excel">Excel</string>
+    <string name="error_no_category">Selecciona o crea primero una categoría salarial.</string>
+    <string name="error_export_failed">No se pudo generar el archivo de exportación.</string>
+    <string name="msg_table_saved">Tabla salarial guardada en el dispositivo.</string>
+    <string name="msg_concept_saved">Concepto guardado en el dispositivo.</string>
+    <string name="msg_company_saved">Configuración guardada localmente.</string>
+</resources>

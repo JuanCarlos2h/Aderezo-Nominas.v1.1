@@ -1,0 +1,34 @@
+*.iml
+.gradle
+.kotlin
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+build/
+/build
+/app/build
+/.build-outputs
+*.apk
+*.aab
+/.aistudio
+/public/assets
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.env
+debug.keystore
+*-debug.log
+/media_*
+/TABLAS_*.pdf
+/WhatsApp_Image_*.jpeg
+/download
+/download (*)
+/build.gradle (*).kts
+/ic_launcher (*).png
+/ic_launcher_round (*).png

@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered application user authenticated via Google Sign-In and verified via WhatsApp OTP code tied to a unique phone number and username.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Authentication UID of the user."
+        },
+        "username": {
+          "type": "string",
+          "description": "Display username chosen by the user."
+        },
+        "usernameKey": {
+          "type": "string",
+          "description": "Normalized lowercase unique username key."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Formatted phone number including country code."
+        },
+        "phoneKey": {
+          "type": "string",
+          "description": "Normalized digits-only phone identifier used to prevent duplicates and address WhatsApp."
+        },
+        "googleEmail": {
+          "type": "string",
+          "description": "Google account email used for Firebase Authentication."
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["PENDING_CODE", "CODE_SENT", "VERIFIED", "BLOCKED"],
+          "description": "Current WhatsApp verification status."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Whether the user has verified their WhatsApp OTP code."
+        },
+        "verificationCodeHash": {
+          "type": ["string", "null"],
+          "description": "SHA-256 hash of the active 6-digit WhatsApp verification code scoped to userId."
+        },
+        "verificationAttempts": {
+          "type": "integer",
+          "description": "Number of failed verification attempts for the current code."
+        },
+        "verificationExpiresAtMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the current OTP expires."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "ADMIN"],
+          "description": "Access role of the user."
+        },
+        "appVersionCode": {
+          "type": "integer",
+          "description": "Installed Android BuildConfig.VERSION_CODE reported by the client."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account registration timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last profile update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "usernameKey",
+        "phoneNumber",
+        "phoneKey",
+        "googleEmail",
+        "verificationStatus",
+        "verified",
+        "verificationAttempts",
+        "verificationExpiresAtMs",
+        "role",
+        "appVersionCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RegistryEntry": {
+      "title": "RegistryEntry",
+      "description": "Immutable uniqueness reservation document mapping normalized username or phone number to a single userId.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID that owns this identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "AppSettingsConfig": {
+      "title": "AppSettingsConfig",
+      "description": "Global application settings controlled by administrator, including salary table lock.",
+      "type": "object",
+      "properties": {
+        "tablesLocked": {
+          "type": "boolean",
+          "description": "When true, non-admin users cannot edit, attach, copy, restore, or delete salary tables."
+        },
+        "lockMessage": {
+          "type": "string",
+          "description": "Explanation shown to users while tables are locked."
+        },
+        "whatsappGroupUrl": {
+          "type": "string",
+          "description": "HTTPS invite URL of the WhatsApp group where users request unlock after the 24h trial."
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["tablesLocked", "lockMessage", "updatedBy", "updatedAt"]
+    },
+    "AppReleaseConfig": {
+      "title": "AppReleaseConfig",
+      "description": "Latest app update announcement and HTTPS distribution link published by administrator.",
+      "type": "object",
+      "properties": {
+        "latestVersionCode": {
+          "type": "integer"
+        },
+        "latestVersionName": {
+          "type": "string"
+        },
+        "releaseNotes": {
+          "type": "string"
+        },
+        "downloadUrl": {
+          "type": "string"
+        },
+        "mandatoryUpdate": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "latestVersionCode",
+        "latestVersionName",
+        "releaseNotes",
+        "downloadUrl",
+        "mandatoryUpdate",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user registration and WhatsApp verification state."
+    },
+    "/phone_registry/{phoneKey}": {
+      "schema": { "$ref": "#/entities/RegistryEntry" },
+      "description": "Uniqueness index preventing duplicate phone numbers."
+    },
+    "/username_registry/{usernameKey}": {
+      "schema": { "$ref": "#/entities/RegistryEntry" },
+      "description": "Uniqueness index preventing duplicate usernames."
+    },
+    "/app_config/{docId}": {
+      "schema": { "$ref": "#/entities/AppSettingsConfig" },
+      "description": "Global table lock settings (docId='settings') and app update releases (docId='release')."
+    }
+  }
+}

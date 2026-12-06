@@ -1,0 +1,6 @@
+{
+  "name": "Aderezo-Nominas",
+  "description": "Gestión de nóminas por categoría, antigüedad y tablas salariales con exportación directa a PDF y Excel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

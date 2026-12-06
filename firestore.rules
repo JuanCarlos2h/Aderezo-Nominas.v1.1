@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        (
+          (request.auth.token.email == 'juancarlosgd@live.com' &&
+            request.auth.token.email_verified == true) ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function validHttpsOrEmpty(url) {
+      return url is string && url.size() <= 512 && (url == '' || url.matches('^https://.*'));
+    }
+
+    function isValidUserProfile(userId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'userId', 'username', 'usernameKey', 'phoneNumber', 'phoneKey',
+          'googleEmail', 'verificationStatus', 'verified', 'verificationCodeHash',
+          'verificationAttempts', 'verificationExpiresAtMs', 'role',
+          'appVersionCode', 'createdAt', 'updatedAt'
+        ]) &&
+        d.keys().hasAll([
+          'userId', 'username', 'usernameKey', 'phoneNumber', 'phoneKey',
+          'googleEmail', 'verificationStatus', 'verified', 'verificationAttempts',
+          'verificationExpiresAtMs', 'role', 'appVersionCode', 'createdAt', 'updatedAt'
+        ]) &&
+        d.userId == userId &&
+        d.username is string && d.username.size() >= 3 && d.username.size() <= 30 &&
+        d.usernameKey is string && d.usernameKey.matches('^[a-z0-9._-]{3,30}$') &&
+        d.phoneNumber is string && d.phoneNumber.size() >= 7 && d.phoneNumber.size() <= 20 &&
+        d.phoneKey is string && d.phoneKey.matches('^[0-9]{7,15}$') &&
+        d.googleEmail is string && d.googleEmail.size() <= 120 &&
+        d.verificationStatus in ['PENDING_CODE', 'CODE_SENT', 'VERIFIED', 'BLOCKED'] &&
+        d.verified is bool &&
+        (!('verificationCodeHash' in d) || d.verificationCodeHash == null ||
+          (d.verificationCodeHash is string && d.verificationCodeHash.size() <= 128)) &&
+        d.verificationAttempts is int && d.verificationAttempts >= 0 && d.verificationAttempts <= 20 &&
+        d.verificationExpiresAtMs is int && d.verificationExpiresAtMs >= 0 &&
+        d.role in ['USER', 'ADMIN'] &&
+        d.appVersionCode is int && d.appVersionCode >= 1 &&
+        d.createdAt is timestamp && d.createdAt <= request.time &&
+        d.updatedAt is timestamp && d.updatedAt <= request.time;
+    }
+
+    function userCreateUniqueRegistriesOk(userId) {
+      let d = request.resource.data;
+      return getAfter(/databases/$(database)/documents/phone_registry/$(d.phoneKey)).data.userId == userId &&
+        getAfter(/databases/$(database)/documents/username_registry/$(d.usernameKey)).data.userId == userId;
+    }
+
+    function isValidOwnerProfileUpdate() {
+      let d = request.resource.data;
+      let old = resource.data;
+      return d.userId == old.userId &&
+        d.createdAt == old.createdAt &&
+        d.role == old.role &&
+        d.phoneKey == old.phoneKey &&
+        d.usernameKey == old.usernameKey &&
+        d.phoneNumber == old.phoneNumber &&
+        d.username == old.username &&
+        d.googleEmail == old.googleEmail &&
+        (
+          (old.verified == false &&
+            old.verificationStatus == 'CODE_SENT' &&
+            old.verificationCodeHash is string &&
+            old.verificationCodeHash.size() == 64 &&
+            d.verified == true &&
+            d.verificationStatus == 'VERIFIED' &&
+            d.verificationCodeHash == null &&
+            d.verificationAttempts == 0) ||
+          (old.verified == false &&
+            old.verificationStatus != 'BLOCKED' &&
+            d.verified == false &&
+            (
+              (d.verificationStatus in ['PENDING_CODE', 'CODE_SENT'] && d.verificationAttempts == 0) ||
+              (d.verificationStatus == old.verificationStatus &&
+                d.verificationAttempts == old.verificationAttempts + 1 &&
+                d.verificationCodeHash == old.verificationCodeHash)
+            )) ||
+          (old.verified == true &&
+            old.verificationStatus == 'VERIFIED' &&
+            d.verified == true &&
+            d.verificationStatus == 'VERIFIED' &&
+            d.verificationCodeHash == old.verificationCodeHash &&
+            d.verificationAttempts == old.verificationAttempts)
+        );
+    }
+
+    function isValidRegistryEntry(key) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['userId', 'createdAt']) &&
+        d.keys().hasAll(['userId', 'createdAt']) &&
+        key.size() >= 3 && key.size() <= 30 &&
+        d.userId is string && d.userId.size() > 0 && d.userId.size() <= 128 &&
+        d.createdAt is timestamp && d.createdAt <= request.time;
+    }
+
+    function isValidAppSettings() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['tablesLocked', 'lockMessage', 'whatsappGroupUrl', 'updatedBy', 'updatedAt']) &&
+        d.keys().hasAll(['tablesLocked', 'lockMessage', 'updatedBy', 'updatedAt']) &&
+        d.tablesLocked is bool &&
+        d.lockMessage is string && d.lockMessage.size() <= 240 &&
+        (!('whatsappGroupUrl' in d) || validHttpsOrEmpty(d.whatsappGroupUrl)) &&
+        d.updatedBy is string && d.updatedBy == request.auth.uid &&
+        d.updatedAt is timestamp && d.updatedAt <= request.time;
+    }
+
+    function isValidAppRelease() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'latestVersionCode', 'latestVersionName', 'releaseNotes',
+          'downloadUrl', 'mandatoryUpdate', 'updatedBy', 'updatedAt'
+        ]) &&
+        d.keys().hasAll([
+          'latestVersionCode', 'latestVersionName', 'releaseNotes',
+          'downloadUrl', 'mandatoryUpdate', 'updatedBy', 'updatedAt'
+        ]) &&
+        d.latestVersionCode is int && d.latestVersionCode >= 1 &&
+        d.latestVersionName is string && d.latestVersionName.size() >= 1 && d.latestVersionName.size() <= 32 &&
+        d.releaseNotes is string && d.releaseNotes.size() <= 1000 &&
+        validHttpsOrEmpty(d.downloadUrl) &&
+        d.mandatoryUpdate is bool &&
+        d.updatedBy is string && d.updatedBy == request.auth.uid &&
+        d.updatedAt is timestamp && d.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidUserProfile(userId) &&
+        userCreateUniqueRegistriesOk(userId) &&
+        (
+          isAdmin() ||
+          (isOwner(userId) &&
+            request.resource.data.role == 'USER' &&
+            request.resource.data.verified == false &&
+            request.resource.data.verificationStatus in ['PENDING_CODE', 'CODE_SENT'] &&
+            request.resource.data.verificationAttempts == 0)
+        );
+
+      allow update: if isValidUserProfile(userId) &&
+        (
+          (isAdmin() &&
+            request.resource.data.userId == resource.data.userId &&
+            request.resource.data.createdAt == resource.data.createdAt &&
+            request.resource.data.phoneKey == resource.data.phoneKey &&
+            request.resource.data.usernameKey == resource.data.usernameKey) ||
+          (isOwner(userId) && isValidOwnerProfileUpdate())
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /phone_registry/{phoneKey} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
+      allow create: if isAuthenticated() &&
+        isValidRegistryEntry(phoneKey) &&
+        request.resource.data.userId == request.auth.uid &&
+        !exists(/databases/$(database)/documents/phone_registry/$(phoneKey));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /username_registry/{usernameKey} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
+      allow create: if isAuthenticated() &&
+        isValidRegistryEntry(usernameKey) &&
+        request.resource.data.userId == request.auth.uid &&
+        !exists(/databases/$(database)/documents/username_registry/$(usernameKey));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /app_config/{docId} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        (
+          (docId == 'settings' && isValidAppSettings()) ||
+          (docId == 'release' && isValidAppRelease())
+        );
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list, write: if false;
+    }
+  }
+}

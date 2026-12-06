@@ -1,0 +1,16 @@
+{
+  "firestore": {
+    "database": "ai-studio-android-nminapro-24a8de82-7fcb-4706-9495-87bf140324bf",
+    "host": "127.0.0.1",
+    "port": 8085,
+    "rules": "firestore.rules",
+    "singleProjectMode": true
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8085
+    },
+    "singleProjectMode": true
+  }
+}
